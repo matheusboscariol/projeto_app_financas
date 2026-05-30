@@ -1,12 +1,13 @@
 "use client"
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
-import { useCallback } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { ALL_CATEGORIES } from "@/lib/categories"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { X } from "lucide-react"
+import { Search, X } from "lucide-react"
 
 const MONTHS = [
   "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
@@ -25,6 +26,7 @@ export default function TransactionFilters() {
   const year = searchParams.get("year") ?? String(new Date().getFullYear())
   const category = searchParams.get("category") ?? ""
   const type = searchParams.get("type") ?? ""
+  const [searchValue, setSearchValue] = useState(searchParams.get("search") ?? "")
 
   const updateParam = useCallback(
     (key: string, value: string | null) => {
@@ -39,9 +41,36 @@ export default function TransactionFilters() {
     [pathname, router, searchParams]
   )
 
-  const hasFilters = !!(category || type)
+  useEffect(() => {
+    const t = setTimeout(() => {
+      updateParam("search", searchValue || null)
+    }, 400)
+    return () => clearTimeout(t)
+  }, [searchValue, updateParam])
+
+  const hasFilters = !!(category || type || searchParams.get("search"))
 
   return (
+    <div className="space-y-3">
+      {/* Search bar */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+        <Input
+          value={searchValue}
+          onChange={(e) => setSearchValue(e.target.value)}
+          placeholder="Buscar por descrição, categoria ou valor…"
+          className="pl-9 bg-background"
+        />
+        {searchValue && (
+          <button
+            onClick={() => setSearchValue("")}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
+
     <div className="flex flex-wrap gap-4 items-end">
       <div className="space-y-1">
         <Label className="text-xs text-muted-foreground">Mês</Label>
@@ -112,9 +141,11 @@ export default function TransactionFilters() {
           size="sm"
           className="gap-1 text-muted-foreground mb-0.5"
           onClick={() => {
+            setSearchValue("")
             const params = new URLSearchParams(searchParams.toString())
             params.delete("category")
             params.delete("type")
+            params.delete("search")
             router.push(`${pathname}?${params.toString()}`)
           }}
         >
@@ -122,6 +153,7 @@ export default function TransactionFilters() {
           Limpar
         </Button>
       )}
+    </div>
     </div>
   )
 }

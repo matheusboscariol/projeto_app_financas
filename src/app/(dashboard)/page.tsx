@@ -4,6 +4,7 @@ import { formatCurrency } from "@/lib/utils"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { TrendingUp, TrendingDown, Wallet } from "lucide-react"
 import ExpensesByCategory from "@/components/charts/expenses-by-category"
+import IncomeByCategory from "@/components/charts/income-by-category"
 import MonthSelector from "@/components/month-selector"
 import NewTransactionButton from "@/components/transactions/new-transaction-button"
 
@@ -42,6 +43,17 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const expenseByCategory = Object.entries(
     (transactions ?? [])
       .filter((t) => t.type === "expense")
+      .reduce<Record<string, number>>((acc, t) => {
+        acc[t.category] = (acc[t.category] ?? 0) + Number(t.amount)
+        return acc
+      }, {})
+  )
+    .map(([category, total]) => ({ category, total }))
+    .sort((a, b) => b.total - a.total)
+
+  const incomeByCategory = Object.entries(
+    (transactions ?? [])
+      .filter((t) => t.type === "income")
       .reduce<Record<string, number>>((acc, t) => {
         acc[t.category] = (acc[t.category] ?? 0) + Number(t.amount)
         return acc
@@ -97,15 +109,26 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </Card>
       </div>
 
-      {/* Chart */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Despesas por categoria</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ExpensesByCategory data={expenseByCategory} />
-        </CardContent>
-      </Card>
+      {/* Charts */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Despesas por categoria</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ExpensesByCategory data={expenseByCategory} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Receitas por categoria</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <IncomeByCategory data={incomeByCategory} />
+          </CardContent>
+        </Card>
+      </div>
     </div>
   )
 }

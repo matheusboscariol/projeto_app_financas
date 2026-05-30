@@ -9,7 +9,7 @@ import { Upload } from "lucide-react"
 import type { Transaction } from "@/types"
 
 interface PageProps {
-  searchParams: Promise<{ month?: string; year?: string; category?: string; type?: string }>
+  searchParams: Promise<{ month?: string; year?: string; category?: string; type?: string; search?: string }>
 }
 
 export default async function TransactionsPage({ searchParams }: PageProps) {
@@ -40,6 +40,15 @@ export default async function TransactionsPage({ searchParams }: PageProps) {
     query = query.eq("category", params.category)
   }
 
+  if (params.search) {
+    const s = params.search.trim()
+    const numeric = parseFloat(s.replace(",", "."))
+    const orFilter = isNaN(numeric)
+      ? `description.ilike.%${s}%,category.ilike.%${s}%`
+      : `description.ilike.%${s}%,category.ilike.%${s}%,amount.eq.${numeric}`
+    query = query.or(orFilter)
+  }
+
   const todayStr = now.toISOString().split("T")[0]
 
   let futureQuery = supabase
@@ -55,6 +64,15 @@ export default async function TransactionsPage({ searchParams }: PageProps) {
 
   if (params.category) {
     futureQuery = futureQuery.eq("category", params.category)
+  }
+
+  if (params.search) {
+    const s = params.search.trim()
+    const numeric = parseFloat(s.replace(",", "."))
+    const orFilter = isNaN(numeric)
+      ? `description.ilike.%${s}%,category.ilike.%${s}%`
+      : `description.ilike.%${s}%,category.ilike.%${s}%,amount.eq.${numeric}`
+    futureQuery = futureQuery.or(orFilter)
   }
 
   const [{ data: transactions }, { data: futureTxRaw }] = await Promise.all([query, futureQuery])
