@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation"
 import { LayoutDashboard, ArrowLeftRight, LogOut, Menu, X, TrendingUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
+import ThemeToggle from "@/components/theme-toggle"
 
 const navItems = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -53,14 +54,17 @@ export default function Sidebar({ email }: { email: string }) {
   return (
     <>
       {/* Mobile topbar */}
-      <div className="md:hidden fixed top-0 left-0 right-0 z-30 flex items-center justify-between h-14 px-4 bg-white border-b">
+      <div className="md:hidden fixed top-0 left-0 right-0 z-30 flex items-center justify-between h-14 px-4 bg-background border-b">
         <div className="flex items-center gap-2 font-semibold">
           <TrendingUp className="h-5 w-5 text-primary" />
           <span>Finanças</span>
         </div>
-        <Button variant="ghost" size="icon" onClick={() => setOpen(!open)}>
-          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </Button>
+        <div className="flex items-center gap-1">
+          <ThemeToggle />
+          <Button variant="ghost" size="icon" onClick={() => setOpen(!open)}>
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </Button>
+        </div>
       </div>
 
       {/* Mobile overlay */}
@@ -74,7 +78,7 @@ export default function Sidebar({ email }: { email: string }) {
       {/* Mobile drawer */}
       <div
         className={cn(
-          "md:hidden fixed top-14 left-0 bottom-0 z-20 w-64 bg-white border-r flex flex-col transition-transform duration-200",
+          "md:hidden fixed top-14 left-0 bottom-0 z-20 w-64 bg-background border-r flex flex-col transition-transform duration-200",
           open ? "translate-x-0" : "-translate-x-full"
         )}
       >
@@ -91,7 +95,7 @@ export default function Sidebar({ email }: { email: string }) {
       </div>
 
       {/* Desktop sidebar */}
-      <aside className="hidden md:flex flex-col w-56 min-h-screen bg-white border-r">
+      <aside className="hidden md:flex flex-col w-56 min-h-screen bg-background border-r">
         <div className="flex items-center gap-2 h-16 px-5 font-semibold border-b">
           <TrendingUp className="h-5 w-5 text-primary" />
           <span>Finanças</span>
@@ -100,8 +104,8 @@ export default function Sidebar({ email }: { email: string }) {
           <NavLinks pathname={pathname} />
         </nav>
         <Separator />
-        <div className="p-4">
-          <p className="text-xs text-muted-foreground truncate mb-2">{email}</p>
+        <div className="p-4 space-y-1">
+          <p className="text-xs text-muted-foreground truncate mb-1">{email}</p>
           <Button variant="ghost" className="w-full justify-start gap-2 text-muted-foreground" onClick={handleSignOut}>
             <LogOut className="h-4 w-4" />
             Sair

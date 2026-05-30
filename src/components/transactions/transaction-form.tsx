@@ -90,7 +90,12 @@ export default function TransactionForm({ transaction, open, onOpenChange, onSuc
     if (result?.error) {
       toast.error(result.error)
     } else {
-      toast.success(transaction ? "Transação atualizada!" : "Transação criada!")
+      const today = new Date()
+      today.setHours(0, 0, 0, 0)
+      const isScheduled = !transaction && values.date > today
+      toast.success(
+        transaction ? "Transação atualizada!" : isScheduled ? "Lançamento agendado!" : "Transação criada!"
+      )
       onOpenChange(false)
       onSuccess?.()
     }

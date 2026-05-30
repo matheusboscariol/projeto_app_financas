@@ -69,6 +69,35 @@ export async function updateTransaction(
   return { success: true }
 }
 
+export async function importTransactions(rows: {
+  type: string
+  amount: number
+  date: string
+  category: string
+  description?: string
+}[]) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: "Não autenticado" }
+  if (!rows.length) return { error: "Nenhuma linha para importar" }
+
+  const records = rows.map((r) => ({
+    user_id: user.id,
+    type: r.type,
+    amount: r.amount,
+    date: r.date,
+    category: r.category,
+    description: r.description || null,
+  }))
+
+  const { error } = await supabase.from("transactions").insert(records)
+  if (error) return { error: error.message }
+
+  revalidatePath("/")
+  revalidatePath("/transactions")
+  return { success: true, count: rows.length }
+}
+
 export async function deleteTransaction(id: string) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()

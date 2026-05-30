@@ -1,8 +1,11 @@
 import { Suspense } from "react"
+import Link from "next/link"
 import { createClient } from "@/lib/supabase/server"
 import TransactionTable from "@/components/transactions/transaction-table"
 import TransactionFilters from "@/components/transactions/transaction-filters"
 import NewTransactionButton from "@/components/transactions/new-transaction-button"
+import { Button } from "@/components/ui/button"
+import { Upload } from "lucide-react"
 import type { Transaction } from "@/types"
 
 interface PageProps {
@@ -37,20 +40,62 @@ export default async function TransactionsPage({ searchParams }: PageProps) {
     query = query.eq("category", params.category)
   }
 
-  const { data: transactions } = await query
+  const todayStr = now.toISOString().split("T")[0]
+
+  let futureQuery = supabase
+    .from("transactions")
+    .select("*")
+    .gt("date", todayStr)
+    .order("date", { ascending: true })
+    .order("created_at", { ascending: false })
+
+  if (params.type === "income" || params.type === "expense") {
+    futureQuery = futureQuery.eq("type", params.type)
+  }
+
+  if (params.category) {
+    futureQuery = futureQuery.eq("category", params.category)
+  }
+
+  const [{ data: transactions }, { data: futureTxRaw }] = await Promise.all([query, futureQuery])
+
+  const monthIds = new Set((transactions ?? []).map((t: Transaction) => t.id))
+  const scheduledTransactions = (futureTxRaw as Transaction[] ?? []).filter(t => !monthIds.has(t.id))
 
   return (
     <div className="space-y-6 pb-4">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <h1 className="text-2xl font-bold">Transações</h1>
-        <NewTransactionButton />
+        <div className="flex items-center gap-2">
+          <Link href="/transactions/import">
+            <Button variant="outline" size="sm" className="gap-1.5">
+              <Upload className="h-4 w-4" />
+              Importar
+            </Button>
+          </Link>
+          <NewTransactionButton />
+        </div>
       </div>
 
       <Suspense>
         <TransactionFilters />
       </Suspense>
 
-      <TransactionTable transactions={(transactions as Transaction[]) ?? []} />
+      {scheduledTransactions.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Próximos lançamentos</h2>
+          <TransactionTable transactions={scheduledTransactions} />
+        </div>
+      )}
+
+      <div className="space-y-3">
+        {scheduledTransactions.length > 0 && (
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+            {`${["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"][month - 1]} ${year}`}
+          </h2>
+        )}
+        <TransactionTable transactions={(transactions as Transaction[]) ?? []} />
+      </div>
     </div>
   )
 }

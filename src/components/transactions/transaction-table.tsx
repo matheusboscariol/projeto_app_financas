@@ -10,6 +10,12 @@ import { buttonVariants } from "@/components/ui/button"
 import type { Transaction } from "@/types"
 import { deleteTransaction } from "@/app/(dashboard)/transactions/actions"
 
+function isFutureDate(dateStr: string): boolean {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return new Date(dateStr + "T00:00:00") > today
+}
+
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -61,7 +67,7 @@ export default function TransactionTable({ transactions }: Props) {
       />
 
       {/* Desktop table */}
-      <div className="hidden md:block rounded-lg border bg-white overflow-hidden">
+      <div className="hidden md:block rounded-lg border bg-card overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>
@@ -76,7 +82,14 @@ export default function TransactionTable({ transactions }: Props) {
           <TableBody>
             {transactions.map((t) => (
               <TableRow key={t.id}>
-                <TableCell className="text-muted-foreground text-sm">{formatDate(t.date)}</TableCell>
+                <TableCell className="text-muted-foreground text-sm">
+                  <span className="flex items-center gap-1.5">
+                    {formatDate(t.date)}
+                    {isFutureDate(t.date) && (
+                      <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 border-0 text-xs">Agendado</Badge>
+                    )}
+                  </span>
+                </TableCell>
                 <TableCell className="font-medium">{t.description || "—"}</TableCell>
                 <TableCell>
                   <Badge variant="outline">{getCategoryLabel(t.category)}</Badge>
@@ -125,14 +138,17 @@ export default function TransactionTable({ transactions }: Props) {
       {/* Mobile cards */}
       <div className="md:hidden space-y-3">
         {transactions.map((t) => (
-          <div key={t.id} className="bg-white rounded-lg border p-4 flex items-center justify-between gap-3">
+          <div key={t.id} className="bg-card rounded-lg border p-4 flex items-center justify-between gap-3">
             <div className="flex-1 min-w-0">
               <p className="font-medium truncate">{t.description || getCategoryLabel(t.category)}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1 flex-wrap">
                 {formatDate(t.date)} ·{" "}
                 <Badge variant="outline" className="text-xs">
                   {getCategoryLabel(t.category)}
                 </Badge>
+                {isFutureDate(t.date) && (
+                  <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 border-0 text-xs">Agendado</Badge>
+                )}
               </p>
             </div>
             <div className="flex items-center gap-2">
